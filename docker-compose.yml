@@ -1,0 +1,60 @@
+version: "3.9"
+
+services:
+  db:
+    image: mysql:8.0
+    container_name: wp-db
+    restart: always
+    command: --default-authentication-plugin=mysql_native_password --skip-ssl
+    environment:
+      MYSQL_ROOT_PASSWORD: root_pass
+      MYSQL_DATABASE: wordpress
+      MYSQL_USER: wp_user
+      MYSQL_PASSWORD: wp_pass
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      retries: 10
+      timeout: 5s
+    networks:
+      - wpnet
+
+  wordpress:
+    build: ./wordpress
+    container_name: wp-app
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: always
+    command: --default-authentication-plugin=mysql_native_password --skip-ssl
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_DB_USER: wp_user
+      WORDPRESS_DB_PASSWORD: wp_pass
+
+      # WP site setup
+      WP_SITE_URL: http://localhost:8080
+      WP_SITE_TITLE: "My WP Site"
+      WP_ADMIN_USER: admin
+      WP_ADMIN_PASSWORD: admin123
+      WP_ADMIN_EMAIL: admin@example.com
+
+      # Plugins and themes to auto-install
+      WP_PLUGINS: "classic-editor woocommerce"
+      WP_THEMES: "twentytwentyfour"
+
+    ports:
+      - "8080:80"
+    volumes:
+      - ./wp-content:/var/www/html/wp-content
+    networks:
+      - wpnet
+
+volumes:
+  db_data:
+
+networks:
+  wpnet:
